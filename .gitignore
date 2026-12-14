@@ -1,0 +1,43 @@
+# Local tools
+.agents/
+.aws/
+.codex/
+.vs/
+.vscode/
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Firebase
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# Security
+.env
+.env.*
+!.env.example
+*serviceAccount*.json
+*service-account*.json
+application_default_credentials.json
+*.pem
+*.key
+*.p12
+
+# macOS and Xcode
+.DS_Store
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+
+# Archives
+*.zip

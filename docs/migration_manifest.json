@@ -1,0 +1,52 @@
+{
+  "sourceCounts": {
+    "authors": 4,
+    "categories": 4,
+    "books": 5,
+    "borrowers": 2,
+    "users": 2,
+    "transactions": 0,
+    "damaged_books": 0
+  },
+  "legacyToNew": {
+    "authors": {
+      "1": "author-1",
+      "2": "author-2",
+      "3": "author-3",
+      "4": "author-4"
+    },
+    "categories": {
+      "1": "category-1",
+      "2": "category-2",
+      "3": "category-3",
+      "4": "category-4"
+    },
+    "books": {
+      "1": "THE0001",
+      "2": "AST0001",
+      "3": "APP0001",
+      "4": "COM0001",
+      "5": "AST0002"
+    },
+    "borrowers": {
+      "1": "borrower-1",
+      "2": "borrower-2"
+    },
+    "users": {},
+    "transactions": {},
+    "damaged_books": {}
+  },
+  "holds": [],
+  "excludedUserIds": [
+    1,
+    2
+  ],
+  "cloudCounts": {
+    "authors": 4,
+    "categories": 4,
+    "books": 5,
+    "copies": 80,
+    "settings": 1
+  },
+  "sourceSha256": "bbb10a8c34a62ee51cb78e6abb46d70d508acc84826fc0849518155f007cd5d6"
+}

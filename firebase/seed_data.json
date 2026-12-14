@@ -1,0 +1,958 @@
+{
+  "version": "2.1.1",
+  "documents": {
+    "authors/author-1": {
+      "name": "Albert Einstein",
+      "birthYear": 1879,
+      "biography": null,
+      "nationality": null,
+      "portraitUrl": null,
+      "active": true
+    },
+    "authors/author-2": {
+      "name": "Stephen Hawking",
+      "birthYear": 1942,
+      "biography": null,
+      "nationality": null,
+      "portraitUrl": null,
+      "active": true
+    },
+    "authors/author-3": {
+      "name": "Isaac Newton",
+      "birthYear": 1643,
+      "biography": null,
+      "nationality": null,
+      "portraitUrl": null,
+      "active": true
+    },
+    "authors/author-4": {
+      "name": "Alan Turing",
+      "birthYear": 1912,
+      "biography": null,
+      "nationality": null,
+      "portraitUrl": null,
+      "active": true
+    },
+    "categories/category-1": {
+      "name": "Theoretical Physics",
+      "active": true
+    },
+    "categories/category-2": {
+      "name": "Applied Mathematics",
+      "active": true
+    },
+    "categories/category-3": {
+      "name": "Computer Science",
+      "active": true
+    },
+    "categories/category-4": {
+      "name": "Astrophysics",
+      "active": true
+    },
+    "books/THE0001": {
+      "title": "The Theory of Relativity",
+      "titleKey": "the theory of relativity",
+      "categoryId": "category-1",
+      "authorIds": [
+        "author-1"
+      ],
+      "isbn": null,
+      "pageCount": null,
+      "synopsis": null,
+      "coverUrl": null,
+      "publisher": null,
+      "languageCode": null,
+      "publicationYear": null,
+      "edition": null,
+      "active": true,
+      "availableCount": 20
+    },
+    "copies/THE0001-001": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-002": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-003": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-004": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-005": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-006": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-007": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-008": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-009": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-010": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-011": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-012": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-013": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-014": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-015": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-016": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-017": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-018": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-019": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/THE0001-020": {
+      "bookId": "THE0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "books/AST0001": {
+      "title": "A Brief History of Time",
+      "titleKey": "a brief history of time",
+      "categoryId": "category-4",
+      "authorIds": [
+        "author-2"
+      ],
+      "isbn": null,
+      "pageCount": null,
+      "synopsis": null,
+      "coverUrl": null,
+      "publisher": null,
+      "languageCode": null,
+      "publicationYear": null,
+      "edition": null,
+      "active": true,
+      "availableCount": 15
+    },
+    "copies/AST0001-001": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-002": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-003": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-004": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-005": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-006": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-007": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-008": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-009": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-010": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-011": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-012": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-013": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-014": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0001-015": {
+      "bookId": "AST0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "books/APP0001": {
+      "title": "Philosophiae Naturalis Principia Mathematica",
+      "titleKey": "philosophiae naturalis principia mathematica",
+      "categoryId": "category-2",
+      "authorIds": [
+        "author-3"
+      ],
+      "isbn": null,
+      "pageCount": null,
+      "synopsis": null,
+      "coverUrl": null,
+      "publisher": null,
+      "languageCode": null,
+      "publicationYear": null,
+      "edition": null,
+      "active": true,
+      "availableCount": 5
+    },
+    "copies/APP0001-001": {
+      "bookId": "APP0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/APP0001-002": {
+      "bookId": "APP0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/APP0001-003": {
+      "bookId": "APP0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/APP0001-004": {
+      "bookId": "APP0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/APP0001-005": {
+      "bookId": "APP0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "books/COM0001": {
+      "title": "Computing Machinery and Intelligence",
+      "titleKey": "computing machinery and intelligence",
+      "categoryId": "category-3",
+      "authorIds": [
+        "author-4"
+      ],
+      "isbn": null,
+      "pageCount": null,
+      "synopsis": null,
+      "coverUrl": null,
+      "publisher": null,
+      "languageCode": null,
+      "publicationYear": null,
+      "edition": null,
+      "active": true,
+      "availableCount": 30
+    },
+    "copies/COM0001-001": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-002": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-003": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-004": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-005": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-006": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-007": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-008": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-009": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-010": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-011": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-012": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-013": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-014": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-015": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-016": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-017": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-018": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-019": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-020": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-021": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-022": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-023": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-024": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-025": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-026": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-027": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-028": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-029": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/COM0001-030": {
+      "bookId": "COM0001",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "books/AST0002": {
+      "title": "Black Holes and Baby Universes",
+      "titleKey": "black holes and baby universes",
+      "categoryId": "category-4",
+      "authorIds": [
+        "author-2"
+      ],
+      "isbn": null,
+      "pageCount": null,
+      "synopsis": null,
+      "coverUrl": null,
+      "publisher": null,
+      "languageCode": null,
+      "publicationYear": null,
+      "edition": null,
+      "active": true,
+      "availableCount": 10
+    },
+    "copies/AST0002-001": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0002-002": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0002-003": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0002-004": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0002-005": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0002-006": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0002-007": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0002-008": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0002-009": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "copies/AST0002-010": {
+      "bookId": "AST0002",
+      "status": "AVAILABLE",
+      "conditionGrade": null,
+      "shelfLocation": null,
+      "barcode": null,
+      "activeLoanItemId": null,
+      "openIssues": 0,
+      "repairingIssues": 0
+    },
+    "settings/default": {
+      "loanDays": 14,
+      "renewalDays": 7,
+      "tierDays": 10,
+      "rateFirst": 1000,
+      "rateNext": 2000,
+      "updatedBy": null
+    }
+  },
+  "counts": {
+    "authors": 4,
+    "categories": 4,
+    "books": 5,
+    "copies": 80,
+    "settings": 1
+  }
+}

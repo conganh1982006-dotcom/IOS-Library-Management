@@ -1,0 +1,105 @@
+{
+  "usage": "Offline reference only. No copy IDs or eligible seed documents.",
+  "references": [
+    {
+      "compareWithTitleId": "THE0001",
+      "referenceTitle": "Relativity: The Special and the General Theory",
+      "author": "Albert Einstein",
+      "isbn": "9780691166339",
+      "pageCount": 320,
+      "editionOrIssue": "100th Anniversary Edition, hardcover",
+      "publicationYear": 2015,
+      "publisher": "Princeton University Press",
+      "synopsisVi": "Sách giải thích thuyết tương đối hẹp và rộng. Bản kỷ niệm có bình giải của Hanoch Gutfreund và Jürgen Renn.",
+      "source": "https://press.princeton.edu/books/hardcover/9780691166339/relativity",
+      "coverReferenceUrl": "https://pup-assets.imgix.net/onix/images/9780691166339.jpg",
+      "evidenceNote": "Link Download Cover trên trang NXB. Chưa đọc được binary. Tựa seed chung chung, danh tính tác phẩm cũng chưa chắc chắn.",
+      "languageCode": "en",
+      "physicalEditionVerified": false
+    },
+    {
+      "compareWithTitleId": "AST0001",
+      "referenceTitle": "A Brief History of Time",
+      "author": "Stephen Hawking",
+      "isbn": "9780553380163",
+      "pageCount": 240,
+      "editionOrIssue": "Paperback, 1998 issue",
+      "publicationYear": 1998,
+      "publisher": "Bantam",
+      "synopsisVi": "Hawking khảo sát nguồn gốc vũ trụ, chiều của thời gian và những giới hạn mà vật lý đặt ra cho việc quan sát vũ trụ.",
+      "source": "https://www.penguinrandomhouse.com/books/77010/a-brief-history-of-time-by-stephen-hawking/9780553380163/",
+      "coverReferenceUrl": "https://images1.penguinrandomhouse.com/cover/9780553380163",
+      "evidenceNote": "Đã mở ảnh do NXB liên kết. ISBN đối chiếu từ Product Details của đúng bản paperback.",
+      "languageCode": "en",
+      "physicalEditionVerified": false
+    },
+    {
+      "compareWithTitleId": "APP0001",
+      "referenceTitle": "The Principia: The Authoritative Translation",
+      "author": "Isaac Newton",
+      "isbn": "9780520290730",
+      "pageCount": 616,
+      "editionOrIssue": "1st edition of this translation volume, hardcover",
+      "publicationYear": 2016,
+      "publisher": "University of California Press",
+      "synopsisVi": "Bản dịch tiếng Anh trình bày công trình của Newton về chuyển động và lực hấp dẫn. Năm 2016 là năm của ấn bản dịch này.",
+      "source": "https://www.ucpress.edu/books/the-principia-the-authoritative-translation/hardcover",
+      "coverReferenceUrl": "https://webfiles.ucpress.edu/coverimage/isbn13/9780520290730.jpg",
+      "evidenceNote": "Đã mở ảnh từ liên kết NXB. Tựa Latin trong kho không chứng minh rằng các cuốn đó là bản dịch tiếng Anh.",
+      "languageCode": "en",
+      "physicalEditionVerified": false
+    },
+    {
+      "compareWithTitleId": "COM0001",
+      "referenceTitle": "Computing Machinery and Intelligence",
+      "author": "Alan Turing",
+      "isbn": null,
+      "pageCount": 28,
+      "editionOrIssue": "Mind, vol. LIX, no. 236, pp. 433–460",
+      "publicationYear": 1950,
+      "publisher": null,
+      "synopsisVi": "Turing trình bày trò chơi bắt chước và dùng nó để thảo luận khả năng tư duy của máy.",
+      "source": "https://academic.oup.com/mind/article/LIX/236/433/986238",
+      "coverReferenceUrl": null,
+      "evidenceNote": "Bài báo, DOI 10.1093/mind/LIX.236.433. Số trang tính cả hai đầu, 460−433+1. Oxford Academic là nền tảng lưu trữ hiện tại. Chưa xác minh imprint của số in năm 1950, cũng chưa biết thư viện giữ bản in lại nào. Không có bìa sách/ISBN cho bài báo.",
+      "languageCode": "en",
+      "physicalEditionVerified": false
+    },
+    {
+      "compareWithTitleId": "AST0002",
+      "referenceTitle": "Black Holes and Baby Universes",
+      "author": "Stephen Hawking",
+      "isbn": "9780553374117",
+      "pageCount": 192,
+      "editionOrIssue": "Paperback, 1994 issue",
+      "publicationYear": 1994,
+      "publisher": "Bantam",
+      "synopsisVi": "Tập tiểu luận và phỏng vấn về lỗ đen, thời gian ảo và trải nghiệm làm khoa học của Hawking.",
+      "source": "https://www.penguinrandomhouse.com/books/77014/black-holes-and-baby-universes-by-stephen-hawking/",
+      "coverReferenceUrl": "https://images1.penguinrandomhouse.com/cover/9780553374117",
+      "evidenceNote": "Đã mở ảnh từ liên kết NXB.",
+      "languageCode": "en",
+      "physicalEditionVerified": false
+    }
+  ],
+  "authorReferences": {
+    "Albert Einstein": {
+      "biography": "Nhà vật lý phát triển thuyết tương đối rộng. Ông viết sách giới thiệu thuyết tương đối cho độc giả chưa học toán vật lý chuyên sâu.",
+      "source": "https://press.princeton.edu/books/hardcover/9780691166339/relativity"
+    },
+    "Stephen Hawking": {
+      "biography": "Nhà vật lý vũ trụ từng giữ ghế Giáo sư Toán Lucas tại Cambridge trong 30 năm. Ông viết về lỗ đen và vũ trụ cho cả độc giả phổ thông.",
+      "source": "https://www.penguinrandomhouse.com/books/77014/black-holes-and-baby-universes-by-stephen-hawking/"
+    },
+    "Isaac Newton": {
+      "biography": "Nhà toán học và vật lý từng là Giáo sư Toán Lucas tại Cambridge. Trong Principia, ông trình bày bằng toán học các nguyên lý về lực và chuyển động.",
+      "source": "https://www.newton.ac.uk/about/isaac-newton/",
+      "workSource": "https://www.ucpress.edu/books/the-principia-the-authoritative-translation/hardcover"
+    },
+    "Alan Turing": {
+      "biography": "Nhà toán học nghiên cứu cơ sở của tính toán. Trong bài báo năm 1950, ông dùng trò chơi bắt chước để khảo sát câu hỏi máy có thể suy nghĩ hay không.",
+      "source": "https://www.turing.org.uk/publications/dnb.html",
+      "workSource": "https://academic.oup.com/mind/article/LIX/236/433/986238"
+    }
+  }
+}

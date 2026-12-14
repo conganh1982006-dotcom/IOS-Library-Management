@@ -1,0 +1,334 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function refPath(c,k) { return /databases/$(database)/documents/$(c)/$(k); }
+  function pre(c,k) { return id(k) ? get(refPath(c,k)).data : {}; }
+  function post(c,k) { return id(k) ? getAfter(refPath(c,k)).data : {}; }
+  function id(k) { return k is string && k.matches('[A-Za-z0-9_-]{1,128}'); }
+  function text(s,n) { return s is string && s.size()<=n && s.trim().size()>0; }
+  function opt(s,n) { return s==null || text(s,n); }
+  function nat(n) { return n is int && n>=0 && n<=1000000000000; }
+  function uid() { return request.auth.uid; }
+  function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+  function role() {
+    let u=profile();
+    return u.active==true ? u.role : '';
+  }
+  function member() { return request.auth!=null && role() in ['BORROWER','STAFF','ADMIN']; }
+  function staff() { return request.auth!=null && role() in ['STAFF','ADMIN']; }
+  function admin() { return request.auth!=null && role()=='ADMIN'; }
+  function owner(b) {
+    let u=profile();
+    return request.auth!=null && u.active==true && u.role=='BORROWER' && u.borrowerId==b;
+  }
+  function exact(m,ks) { return m.keys().hasAll(ks) && m.keys().hasOnly(ks); }
+  function changed(ks) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ks); }
+  function d() { return request.resource.data; }
+  function day() { return int((request.time.toMillis()+25200000) / 86400000); }
+  function pair(xs) { return xs is list && xs.size()>=1 && xs.size()<=2 && id(xs[0]) && (xs.size()==1 || id(xs[1])); }
+  function rootFor(a) {
+    return a in ['SUBMIT','APPROVE','REJECT','CANCEL'] ? 'borrowRequests'
+      : a=='CHECKOUT' ? 'loanTickets'
+      : a in ['RENEW','RETURN','RETURN_DAMAGED','LOST'] ? 'loanItems'
+      : a in ['DAMAGE','START_REPAIR','RESOLVE'] ? 'damageReports'
+      : a in ['ASSESS','WAIVE'] ? 'fines'
+      : a in ['PAY_START','CONFIRM'] ? 'finePayments'
+      : a in ['COPY','RETIRE'] ? 'copies'
+      : a=='BOOK' ? 'books' : a=='AUTHOR' ? 'authors' : a=='CATEGORY' ? 'categories'
+      : a=='BORROWER' ? 'borrowers' : 'settings';
+  }
+  function permitted(a) {
+    return a in ['SUBMIT','CANCEL','PAY_START'] ? member()
+      : a in ['APPROVE','REJECT','CHECKOUT','RETURN','RETURN_DAMAGED','LOST','RENEW','DAMAGE','START_REPAIR','RESOLVE','ASSESS','WAIVE','CONFIRM','BORROWER'] ? staff()
+      : a in ['COPY','RETIRE','BOOK','AUTHOR','CATEGORY','POLICY'] && admin();
+  }
+  // Primary write and immutable receipt must name one another. A committed receipt cannot be reused.
+  function receipt(op,target,actions) {
+    let a=post('auditLogs',op);
+    return id(op) && !exists(refPath('auditLogs',op)) && a.actorUid==uid() && a.targetId==target && a.action in actions;
+  }
+  match /auditLogs/{op} {
+    function auditFields() {
+      let base=['action','actorUid','targetId','createdAt','note','beforeDue','afterDue'];
+      return d().action=='WAIVE' ? exact(d(),base.concat(['beforeWaived','afterWaived']))
+        : d().action=='POLICY' ? exact(d(),base.concat(['beforePolicy','afterPolicy'])) : exact(d(),base);
+    }
+    allow create: if id(op) && op.size()<=64 && auditFields()
+      && request.auth!=null && d().actorUid==uid() && id(d().targetId) && d().createdAt==request.time
+      && opt(d().note,500) && permitted(d().action)
+      && (d().action=='RENEW' ? d().beforeDue is int && d().afterDue is int : d().beforeDue==null && d().afterDue==null)
+      && post(rootFor(d().action),d().targetId).lastOp==op;
+    allow get: if member() && (resource==null || resource.data.actorUid==uid() || admin());
+    allow list: if admin();
+  }
+  match /users/{k} {
+    allow get: if request.auth!=null && (k==uid() || admin());
+    allow list: if admin();
+    allow update: if member() && k==uid() && changed(['preferences'])
+      && exact(d().preferences,['language','darkMode']) && d().preferences.language in ['vi','en'] && d().preferences.darkMode is bool;
+  }
+  match /borrowers/{k} {
+    allow read: if staff() || owner(k);
+    allow create: if id(k) && exact(d(),['uid','displayName','active','lastOp']) && d().uid==null
+      && text(d().displayName,255) && d().active==true && receipt(d().lastOp,k,['BORROWER']);
+    allow update: if changed(['displayName','active','phone','lastOp']) && text(d().displayName,255)
+      && opt(d().get('phone',null),32) && d().active is bool && receipt(d().lastOp,k,['BORROWER']);
+  }
+  function activeBook(k) { return post('books',k).active==true; }
+  function goodPolicy(p) {
+    return p.loanDays is int && p.loanDays>0 && p.loanDays<=36500
+      && p.renewalDays is int && p.renewalDays>0 && p.renewalDays<=36500
+      && p.tierDays is int && p.tierDays>0 && p.tierDays<=36500
+      && nat(p.rateFirst) && nat(p.rateNext) && p.rateFirst<=1000000000 && p.rateNext<=1000000000;
+  }
+  match /settings/{k} {
+    allow read: if member();
+    function policyHistory() {
+      let e=post('auditLogs',d().lastOp);
+      return e.beforePolicy==resource.data && e.afterPolicy==d();
+    }
+    allow update: if k=='default' && exact(d(),['loanDays','renewalDays','tierDays','rateFirst','rateNext','updatedBy','lastOp'])
+      && goodPolicy(d()) && d().updatedBy==uid() && receipt(d().lastOp,k,['POLICY']) && policyHistory();
+  }
+  function authorsValid(xs) {
+    let old=resource==null ? [] : resource.data.authorIds;
+    let added=xs.removeAll(old);
+    return xs is list && xs.toSet().size()==xs.size() && added.size()<=2
+      && (added.size()==0 || (id(added[0]) && exists(refPath('authors',added[0]))))
+      && (added.size()<2 || (id(added[1]) && exists(refPath('authors',added[1]))));
+  }
+  function validBook(b) {
+    return exact(b,['title','titleKey','categoryId','authorIds','isbn','pageCount','synopsis','coverUrl','publisher','languageCode','publicationYear','edition','active','availableCount','lastOp'])
+      && text(b.title,255) && text(b.titleKey,255) && b.titleKey==b.title.lower() && b.active is bool
+      && (b.categoryId==null || (id(b.categoryId) && exists(refPath('categories',b.categoryId))))
+      && authorsValid(b.authorIds)
+      && (b.pageCount==null || (b.pageCount is int && b.pageCount>0))
+      && (b.publicationYear==null || (b.publicationYear is int && b.publicationYear>=1 && b.publicationYear<=9999))
+      && opt(b.synopsis,8000) && opt(b.coverUrl,2000) && opt(b.publisher,255) && opt(b.languageCode,35) && opt(b.edition,160);
+  }
+  function isbnCode(v) { return v is string && v.matches('([0-9]{13}|[0-9]{9}[0-9X])'); }
+  function barCode(v) { return v is string && v.matches('[A-Za-z0-9_-]{1,64}'); }
+  function assigned(c,code,ownerId) { return code==null || post(c,code).ownerId==ownerId; }
+  match /isbnClaims/{code} {
+    allow get: if admin();
+    allow create: if admin() && isbnCode(code) && exact(d(),['ownerId']) && id(d().ownerId)
+      && post('books',d().ownerId).isbn==code;
+  }
+  match /barcodeClaims/{code} {
+    allow get: if admin();
+    allow create: if admin() && barCode(code) && exact(d(),['ownerId']) && id(d().ownerId)
+      && post('copies',d().ownerId).barcode==code;
+  }
+  match /books/{k} {
+    allow read: if member();
+    allow create: if id(k) && validBook(d()) && d().availableCount is int && d().availableCount==0 && (d().isbn==null || isbnCode(d().isbn)) && assigned('isbnClaims',d().isbn,k) && receipt(d().lastOp,k,['BOOK']);
+    allow update: if validBook(d()) && d().availableCount==resource.data.availableCount && (d().isbn==resource.data.isbn || (resource.data.isbn==null && isbnCode(d().isbn) && assigned('isbnClaims',d().isbn,k)))
+      && receipt(d().lastOp,k,['BOOK']);
+  }
+  match /authors/{k} {
+    allow read: if member();
+    allow create,update: if id(k) && exact(d(),['name','active','biography','nationality','portraitUrl','birthYear','lastOp'])
+      && text(d().name,255) && d().active is bool && opt(d().biography,8000) && opt(d().nationality,100)
+      && opt(d().portraitUrl,2000) && (d().birthYear==null || (d().birthYear is int && d().birthYear>=1 && d().birthYear<=9999))
+      && receipt(d().lastOp,k,['AUTHOR']);
+  }
+  match /categories/{k} {
+    allow read: if member();
+    allow create,update: if id(k) && exact(d(),['name','active','lastOp']) && text(d().name,255)
+      && d().active is bool && receipt(d().lastOp,k,['CATEGORY']);
+  }
+  match /borrowRequests/{k} {
+    allow read: if staff() || owner(resource.data.borrowerId);
+    allow create: if id(k) && exact(d(),['borrowerId','bookIds','status','createdBy','createdAt','handledBy','handledAt','rejectionReason','ticketId','lastOp'])
+      && (staff() || owner(d().borrowerId)) && post('borrowers',d().borrowerId).active==true
+      && pair(d().bookIds) && activeBook(d().bookIds[0]) && (d().bookIds.size()==1 || activeBook(d().bookIds[1]))
+      && d().status=='PENDING' && d().createdBy==uid() && d().createdAt==request.time
+      && d().handledBy==null && d().handledAt==null && d().rejectionReason==null && d().ticketId==null
+      && receipt(d().lastOp,k,['SUBMIT']);
+    function decision() {
+      return resource.data.status=='PENDING' && changed(['status','handledBy','handledAt','rejectionReason','lastOp'])
+        && d().handledBy==uid() && d().handledAt==request.time && (
+        (d().status=='APPROVED' && d().rejectionReason==null && receipt(d().lastOp,k,['APPROVE'])) ||
+        (d().status=='REJECTED' && opt(d().rejectionReason,500) && receipt(d().lastOp,k,['REJECT'])));
+    }
+    function fulfilled() {
+      let t=post('loanTickets',d().ticketId);
+      return changed(['status','ticketId','lastOp']) && resource.data.status=='APPROVED'
+        && d().status=='FULFILLED' && d().lastOp==d().ticketId && t.requestId==k
+        && t.borrowerId==d().borrowerId && t.bookIds==d().bookIds && t.createdAt==request.time;
+    }
+    allow update: if (d().status=='FULFILLED' && fulfilled()) || decision() ||
+      (changed(['status','lastOp']) && resource.data.status in ['PENDING','APPROVED'] && d().status=='CANCELLED'
+       && (staff() || owner(d().borrowerId)) && receipt(d().lastOp,k,['CANCEL']));
+  }
+  function itemKey(t,i) { return i==0 ? t+'_0' : t+'_1'; }
+  match /loanTickets/{t} {
+    allow read: if staff() || owner(resource.data.borrowerId);
+    function ticketReceipt() {
+      let a=post('auditLogs',t);
+      return a.actorUid==uid() && a.action=='CHECKOUT' && a.targetId==t;
+    }
+    allow create: if request.auth!=null && id(t) && d().lastOp==t && ticketReceipt()
+      && exact(d(),['borrowerId','requestId','issuedBy','createdAt','issuedDay','policy','copyIds','bookIds','lastOp'])
+      && d().issuedBy==uid() && d().createdAt==request.time && d().issuedDay is int && d().issuedDay==day()
+      && post('borrowers',d().borrowerId).active==true && d().policy==post('settings','default') && goodPolicy(d().policy)
+      && pair(d().copyIds) && pair(d().bookIds) && d().copyIds.size()==d().bookIds.size()
+      && (d().copyIds.size()==1 || d().copyIds[0]!=d().copyIds[1])
+      && post('loanItems',itemKey(t,0)).ticketId==t
+      && (d().copyIds.size()==1 || post('loanItems',itemKey(t,1)).ticketId==t)
+      && (d().requestId==null || (id(d().requestId) && post('borrowRequests',d().requestId).ticketId==t));
+  }
+  function picked(c,k) {
+    let i=post('loanItems',c.activeLoanItemId);
+    return changed(['status','activeLoanItemId','lastOp']) && resource.data.status=='AVAILABLE' && resource.data.openIssues==0
+      && c.status=='BORROWED' && activeBook(c.bookId) && i.copyId==k && i.bookId==c.bookId && i.ticketId==c.lastOp && i.state=='ACTIVE'
+      && !exists(refPath('loanItems',c.activeLoanItemId));
+  }
+  function released(c,k) {
+    let i=post('loanItems',resource.data.activeLoanItemId);
+    return resource.data.status=='BORROWED' && c.activeLoanItemId==null && i.copyId==k && i.lastOp==c.lastOp
+      && (i.state=='RETURNED' || i.state=='LOST') && (
+        (i.closeMode=='RETURN' && c.status=='AVAILABLE' || i.closeMode=='LOST' && c.status=='LOST')
+        && changed(['status','activeLoanItemId','lastOp']) ||
+        i.closeMode=='RETURN_DAMAGED' && c.status=='DAMAGED' && c.openIssues is int && c.openIssues==1 && c.lastIssue==c.lastOp
+        && post('damageReports',c.lastIssue).loanItemId==resource.data.activeLoanItemId
+        && changed(['status','activeLoanItemId','openIssues','lastIssue','lastOp']));
+  }
+  function damageCopy(c,k) {
+    let r=post('damageReports',c.lastIssue);
+    let a=post('auditLogs',c.lastOp).action;
+    let open=resource.data.openIssues + (a=='DAMAGE' ? 1 : a=='RESOLVE' ? -1 : 0);
+    let repairing=resource.data.repairingIssues + (a=='START_REPAIR' ? 1 :
+      a=='RESOLVE' && pre('damageReports',c.lastIssue).state=='REPAIRING' ? -1 : 0);
+    return a in ['DAMAGE','START_REPAIR','RESOLVE'] && !exists(refPath('auditLogs',c.lastOp))
+      && r.copyId==k && r.lastOp==c.lastOp && changed(['status','openIssues','repairingIssues','lastIssue','lastOp'])
+      && resource.data.status in ['AVAILABLE','DAMAGED','UNDER_REPAIR','RETIRED']
+      && (resource.data.status!='RETIRED' || a=='RESOLVE') && c.activeLoanItemId==null
+      && c.openIssues is int && c.repairingIssues is int && c.openIssues==open && c.repairingIssues==repairing && repairing>=0 && open>=repairing
+      && c.status==(resource.data.status=='RETIRED' ? 'RETIRED' : repairing>0 ? 'UNDER_REPAIR' : open>0 ? 'DAMAGED' : 'AVAILABLE');
+  }
+  match /copies/{k} {
+    allow read: if staff() || (member() && resource.data.status=='AVAILABLE');
+    allow create: if id(k) && exact(d(),['bookId','status','conditionGrade','activeLoanItemId','openIssues','repairingIssues','shelfLocation','barcode','lastOp'])
+      && activeBook(d().bookId) && d().status=='AVAILABLE' && d().conditionGrade in [null,'NEW','GOOD','FAIR','POOR']
+      && opt(d().shelfLocation,120) && (d().barcode==null || (barCode(d().barcode) && assigned('barcodeClaims',d().barcode,k))) && d().openIssues is int && d().repairingIssues is int && d().openIssues==0 && d().repairingIssues==0 && d().activeLoanItemId==null
+      && receipt(d().lastOp,k,['COPY']);
+    allow update: if (d().status=='BORROWED' && picked(d(),k)) ||
+      (resource.data.status=='BORROWED' && released(d(),k)) ||
+      (d().get('lastIssue',null)!=null && damageCopy(d(),k)) ||
+      (changed(['shelfLocation','conditionGrade','barcode','lastOp']) && (d().barcode==resource.data.barcode || (resource.data.barcode==null && barCode(d().barcode) && assigned('barcodeClaims',d().barcode,k))) && opt(d().shelfLocation,120)
+        && d().conditionGrade in [null,'NEW','GOOD','FAIR','POOR'] && receipt(d().lastOp,k,['COPY'])) ||
+      (changed(['status','lastOp']) && !(resource.data.status in ['BORROWED','RETIRED']) && d().status=='RETIRED'
+        && receipt(d().lastOp,k,['RETIRE']) && text(post('auditLogs',d().lastOp).note,500));
+  }
+  function fee(i,p) {
+    let n=day()-i.dueDay;
+    return n<=0 ? 0 : n<=p.tierDays ? n*p.rateFirst : p.tierDays*p.rateFirst+(n-p.tierDays)*p.rateNext;
+  }
+  match /loanItems/{k} {
+    allow read: if staff() || owner(resource.data.borrowerId);
+    function issued(i) {
+      let t=post('loanTickets',i.ticketId);
+      return exact(i,['ticketId','slot','copyId','bookId','borrowerId','dueDay','originalDueDay','state','renewals','closedDay','closedBy','closeMode','lastOp'])
+        && i.slot is int && i.slot in [0,1] && k==itemKey(i.ticketId,i.slot) && t.copyIds[i.slot]==i.copyId
+        && t.bookIds[i.slot]==i.bookId && t.borrowerId==i.borrowerId && i.lastOp==i.ticketId
+        && i.dueDay is int && i.originalDueDay is int && i.renewals is int && i.originalDueDay==t.issuedDay+t.policy.loanDays && i.dueDay==i.originalDueDay && i.renewals==0
+        && i.state=='ACTIVE' && i.closedDay==null && i.closedBy==null && i.closeMode==null
+        && post('copies',i.copyId).activeLoanItemId==k;
+    }
+    allow create: if request.auth!=null && issued(d());
+    function renewed(i) {
+      let p=pre('loanTickets',i.ticketId).policy;
+      let event=post('auditLogs',i.lastOp);
+      return event.beforeDue==resource.data.dueDay && event.afterDue==i.dueDay && changed(['dueDay','renewals','lastOp']) && day()<=resource.data.dueDay
+        && i.dueDay is int && i.renewals is int && i.dueDay==resource.data.dueDay+p.renewalDays && i.renewals==resource.data.renewals+1
+        && receipt(i.lastOp,k,['RENEW']);
+    }
+    function closed(i) {
+      let c=post('copies',i.copyId);
+      let n=fee(i,pre('loanTickets',i.ticketId).policy);
+      return changed(['state','closedDay','closedBy','closeMode','lastOp']) && i.closeMode in ['RETURN','RETURN_DAMAGED','LOST']
+        && i.state==(i.closeMode=='LOST' ? 'LOST' : 'RETURNED') && i.closedDay is int && i.closedDay==day() && i.closedBy==uid()
+        && c.activeLoanItemId==null && c.lastOp==i.lastOp && c.status==(i.closeMode=='RETURN' ? 'AVAILABLE' : i.closeMode=='LOST' ? 'LOST' : 'DAMAGED')
+        && (n==0 || post('fines',k+'_late').lastOp==i.lastOp) && receipt(i.lastOp,k,[i.closeMode]);
+    }
+    allow update: if resource.data.state=='ACTIVE' && (d().state=='ACTIVE' ? renewed(d()) : closed(d()));
+  }
+  match /damageReports/{k} {
+    allow read: if staff();
+    function base(r) {
+      return exact(r,['copyId','loanItemId','batchId','reason','damageType','severity','state','reportedBy','reportedAt','resolvedBy','resolvedAt','resolution','repairCost','lastOp'])
+        && id(r.copyId) && id(r.batchId) && text(r.reason,500) && opt(r.damageType,80) && opt(r.severity,40)
+        && r.reportedBy==uid() && r.reportedAt==request.time && r.state=='OPEN'
+        && r.resolvedBy==null && r.resolvedAt==null && r.resolution==null && r.repairCost==null;
+    }
+    function copyChanged(r) {
+      let c=post('copies',r.copyId);
+      return c.lastIssue==k && c.lastOp==r.lastOp;
+    }
+    allow create: if base(d()) && k==d().lastOp && copyChanged(d()) && (
+      (d().loanItemId==null && receipt(d().lastOp,k,['DAMAGE'])) ||
+      (id(d().loanItemId) && receipt(d().lastOp,d().loanItemId,['RETURN_DAMAGED'])
+       && post('loanItems',d().loanItemId).copyId==d().copyId));
+    allow update: if copyChanged(d()) && (
+      (resource.data.state=='OPEN' && d().state=='REPAIRING' && changed(['state','lastOp']) && receipt(d().lastOp,k,['START_REPAIR'])) ||
+      (resource.data.state in ['OPEN','REPAIRING'] && d().state=='RESOLVED' && changed(['state','resolution','resolvedBy','resolvedAt','repairCost','lastOp'])
+       && d().resolvedBy==uid() && d().resolvedAt==request.time && text(d().resolution,500) && (d().repairCost==null || nat(d().repairCost))
+       && receipt(d().lastOp,k,['RESOLVE'])));
+  }
+  match /fines/{k} {
+    allow read: if staff() || owner(resource.data.borrowerId);
+    function newFine(f) {
+      return exact(f,['borrowerId','loanItemId','damageReportId','kind','reason','originalVnd','waivedVnd','paidVnd','assessedAt','lastOp','lastPayment'])
+        && id(f.loanItemId) && text(f.reason,500) && f.originalVnd is int && f.originalVnd>0
+        && f.waivedVnd is int && f.paidVnd is int && f.waivedVnd==0 && f.paidVnd==0 && f.lastPayment==null && f.assessedAt==request.time;
+    }
+    function late(f) {
+      let i=post('loanItems',f.loanItemId);
+      return k==f.loanItemId+'_late' && i.lastOp==f.lastOp && i.state in ['RETURNED','LOST'] && i.closedDay is int && i.closedDay==day()
+        && f.borrowerId==i.borrowerId && f.damageReportId==null && f.originalVnd==fee(i,pre('loanTickets',i.ticketId).policy)
+        && receipt(f.lastOp,f.loanItemId,[i.closeMode]);
+    }
+    function assessed(f) {
+      let i=pre('loanItems',f.loanItemId);
+      return f.borrowerId==i.borrowerId && nat(f.originalVnd) && receipt(f.lastOp,k,['ASSESS']) && (
+        (f.kind=='LOST_BOOK' && i.state=='LOST' && k==f.loanItemId+'_lost' && f.damageReportId==null) ||
+        (f.kind=='DAMAGE' && id(f.damageReportId) && k==f.damageReportId+'_damage' &&
+          pre('damageReports',f.damageReportId).loanItemId==f.loanItemId));
+    }
+    allow create: if newFine(d()) && (d().kind=='OVERDUE' ? late(d()) : assessed(d()));
+    function paid(f) {
+      let p=post('finePayments',f.lastPayment);
+      return changed(['paidVnd','lastPayment','lastOp']) && p.state=='SUCCESS' && p.fineId==k
+        && p.lastOp==f.lastOp && pre('finePayments',f.lastPayment).state=='PENDING'
+        && f.paidVnd is int && f.paidVnd==resource.data.paidVnd+p.amountVnd && f.paidVnd+f.waivedVnd<=f.originalVnd;
+    }
+    function waiverEvent() {
+      let e=post('auditLogs',d().lastOp);
+      return text(e.note,500) && e.beforeWaived is int && e.afterWaived is int && e.beforeWaived==resource.data.waivedVnd && e.afterWaived==d().waivedVnd;
+    }
+    allow update: if (changed(['waivedVnd','lastOp']) && d().waivedVnd is int && d().waivedVnd>resource.data.waivedVnd
+      && d().waivedVnd<=d().originalVnd-d().paidVnd && receipt(d().lastOp,k,['WAIVE']) && waiverEvent())
+      || (d().paidVnd>resource.data.paidVnd && paid(d()));
+  }
+  match /finePayments/{k} {
+    allow read: if staff() || owner(resource.data.borrowerId);
+    function intent(p) {
+      let f=pre('fines',p.fineId);
+      return exact(p,['fineId','borrowerId','amountVnd','mode','state','initiatedBy','confirmedBy','confirmedAt','createdAt','lastOp'])
+        && p.borrowerId==f.borrowerId && (staff() || owner(p.borrowerId))
+        && p.initiatedBy==uid() && p.mode=='SIMULATED' && p.state=='PENDING' && p.createdAt==request.time
+        && p.confirmedBy==null && p.confirmedAt==null && nat(p.amountVnd) && p.amountVnd>0
+        && p.amountVnd<=f.originalVnd-f.paidVnd-f.waivedVnd && receipt(p.lastOp,k,['PAY_START']);
+    }
+    allow create: if id(k) && intent(d());
+    function confirm(p) {
+      let f=post('fines',p.fineId);
+      return resource.data.state=='PENDING' && p.state=='SUCCESS' && changed(['state','confirmedBy','confirmedAt','lastOp'])
+        && p.confirmedBy==uid() && p.confirmedBy!=p.initiatedBy && p.confirmedAt==request.time && f.lastPayment==k && f.lastOp==p.lastOp
+        && receipt(p.lastOp,k,['CONFIRM']);
+    }
+    allow update: if confirm(d());
+  }
+ }
+}
