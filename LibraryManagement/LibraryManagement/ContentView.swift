@@ -1,88 +1,57 @@
 import SwiftUI
 import FirebaseAuth
-import FirebaseFirestore
 
+// Demo entry point. The team can replace it with its own session screen.
 struct ContentView: View {
+    @State private var uid: String?
     @State private var email = ""
     @State private var password = ""
-    @State private var status = "Chưa kiểm tra kết nối"
-    @State private var books: [String] = []
-    @State private var isTesting = false
+    @State private var errorText = ""
+    @State private var signingIn = false
 
     var body: some View {
-        Form {
-            Section("Firebase Connection Test") {
-                TextField("Email", text: $email)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.emailAddress)
-
-                SecureField("Password", text: $password)
-
-                Button("Test Connection") {
-                    Task {
-                        await testConnection()
+        if let uid {
+            MemberBView(uid: uid) {
+                do {
+                    try Auth.auth().signOut()
+                    self.uid = nil
+                    email = ""
+                    errorText = ""
+                } catch { errorText = error.localizedDescription }
+            }
+            .id(uid)
+            .alert("Không thể đăng xuất", isPresented: Binding(
+                get: { !errorText.isEmpty }, set: { if !$0 { errorText = "" } }
+            )) { Button("Đóng") {} } message: { Text(errorText) }
+        } else {
+            NavigationStack {
+                Form {
+                    Section("Tài khoản thư viện") {
+                        TextField("Email", text: $email).keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        SecureField("Mật khẩu", text: $password)
+                        Button("Đăng nhập") { Task { await login() } }
+                            .disabled(email.isEmpty || password.isEmpty || signingIn)
+                        if signingIn { ProgressView() }
+                        if !errorText.isEmpty { Text(errorText).foregroundStyle(.red) }
                     }
-                }
-                .disabled(isTesting || email.isEmpty || password.isEmpty)
-            }
-
-            Section("Connection Status") {
-                Text(status)
-            }
-
-            Section("Books from Firestore") {
-                ForEach(books, id: \.self) { book in
-                    Text(book)
-                }
+                }.navigationTitle("Library Management")
             }
         }
     }
 
-    @MainActor
-    private func testConnection() async {
-        isTesting = true
-        books = []
-
+    @MainActor private func login() async {
+        guard !signingIn else { return }
+        signingIn = true
+        errorText = ""
         defer {
-            isTesting = false
             password = ""
+            signingIn = false
         }
-
-        var step = "Authentication"
-
         do {
-            status = "Đang đăng nhập..."
-
-            // Kiểm tra Firebase Authentication
-            try await Auth.auth().signIn(
-                withEmail: email,
-                password: password
-            )
-
-            step = "Firestore"
-            status = "Đăng nhập thành công. Đang đọc database..."
-
-            // Đọc dữ liệu trực tiếp từ Firestore
-            let snapshot = try await Firestore.firestore()
-                .collection("books")
-                .getDocuments(source: .server)
-
-            books = snapshot.documents.map { document in
-                document.data()["title"] as? String
-                    ?? document.documentID
-            }
-
-            status = """
-            Authentication: SUCCESS
-            Firestore: SUCCESS
-            Total books: \(snapshot.documents.count)
-            """
-
-            print(status)
-
-        } catch {
-            status = "\(step) ERROR: \(error.localizedDescription)"
-            print(status)
-        }
+            let result = try await Auth.auth().signIn(
+                withEmail:email.trimmingCharacters(in:.whitespacesAndNewlines),password:password)
+            uid = result.user.uid
+        } catch { errorText = error.localizedDescription }
     }
 }
