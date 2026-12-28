@@ -59,7 +59,7 @@ struct BookDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 Text(book.title).font(LibraryFont.title(26))
-                Text(book.author).font(LibraryFont.hand(17)).foregroundStyle(Palette.soft)
+                Text(book.authorIDs.isEmpty ? book.author : store.directory.byline(book.authorIDs, showYears: true)).font(LibraryFont.hand(17)).foregroundStyle(Palette.soft)
                 Text(book.shownSummary).font(LibraryFont.body()).lineSpacing(4).padding(.vertical, 6)
                 HStack(spacing: 24) {
                     Fact(label: t("Code", "Mã"), value: book.code)

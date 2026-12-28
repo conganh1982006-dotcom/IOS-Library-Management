@@ -22,23 +22,14 @@ struct Person: Identifiable, Hashable {
     let name: String
     let email: String               // trống khi nhân viên không được đọc email của người mượn
     let role: AppRole
+    var phone: String? = nil
+    var cardActive = true
     var accountID = ""              // UID của Firebase Auth, trống khi chạy dữ liệu mẫu
 }
 
 enum BookCategory {
-    /// Thể loại lưu bằng tiếng Anh, chỉ dịch lúc hiện lên màn hình.
-    static func label(_ category: String) -> String {
-        switch category {
-        case "Computing": t("Computing", "Máy tính")
-        case "Space": t("Space", "Vũ trụ")
-        case "Physics": t("Physics", "Vật lý")
-        case "Maths": t("Maths", "Toán")
-        case "Theoretical Physics": t("Theoretical Physics", "Vật lý lý thuyết")
-        case "Applied Mathematics": t("Applied Mathematics", "Toán ứng dụng")
-        case "Computer Science": t("Computer Science", "Khoa học máy tính")
-        case "Astrophysics": t("Astrophysics", "Vật lý thiên văn")
-        default: category
-        }
+    static func label(_ name: String) -> String {
+        t(name, CategoryName.translations[name] ?? name)
     }
 }
 
@@ -46,7 +37,9 @@ struct LibraryBook: Identifiable, Hashable {
     let id: String
     var title: String
     var author: String
+    var authorIDs: [String] = []
     var category: String
+    var categoryID: String? = nil
     let code: String
     var summary: String
     var summaryVi = ""
@@ -133,6 +126,7 @@ struct LibraryCopy: Identifiable, Hashable {
     let id: String                  // Copy ID, ví dụ COM0001-003
     let bookID: String
     var status: CopyStatus = .available
+    var shelf, barcode, grade: String?
 }
 
 struct Loan: Identifiable, Hashable {
@@ -175,6 +169,8 @@ struct Fine: Identifiable, Hashable {
     let daysLate: Int
     let closedOn: Date
 
+    var kind = "OVERDUE"
+    var reason = ""
     var remaining: Int { amount - paid - waived }
 }
 
@@ -194,6 +190,7 @@ struct PastLoan: Identifiable, Hashable {
     let bookID: String
     let ending: Ending
     let closedOn: Date
+    var copyID = ""
 
     var label: String {
         let day = closedOn.dayLabel
@@ -237,15 +234,14 @@ extension Date {
 
     /// 0 = hôm nay, số âm = đã qua.
     var daysFromToday: Int {
-        let calendar = Calendar.current
-        return calendar.dateComponents([.day], from: calendar.startOfDay(for: .now),
-                                       to: calendar.startOfDay(for: self)).day ?? 0
+        Int(LibraryDay.number(self) - LibraryDay.number())
     }
 
     /// "24 Dec" hoặc "24/12"
     var dayLabel: String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: Look.shared.language == .vietnamese ? "vi_VN" : "en_GB")
+        formatter.timeZone = TimeZone(secondsFromGMT: 25_200)
         formatter.dateFormat = Look.shared.language == .vietnamese ? "dd/MM" : "d MMM"
         return formatter.string(from: self)
     }

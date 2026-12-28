@@ -27,6 +27,16 @@ struct RootView: View {
             if router.showsRequestSent { RequestSentView().transition(.opacity) }
             if router.isLoading { LoadingView().transition(.opacity) }
         }
+        .disabled(store.saving)
+        .overlay {
+            if store.saving {
+                ProgressView(t("Saving…", "Đang lưu…"))
+                    .padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+            }
+        }
+        .sheet(item: $router.management) { panel in
+            MCManagementView(panel: panel).environment(store).environment(router).tint(Color.blue)
+        }
         .environment(\.colorScheme, isDark ? .dark : .light)
         .environment(store)
         .environment(router)
@@ -45,19 +55,11 @@ struct RootView: View {
         guard let problem = store.problem else { return }
         store.closeProblem()
         router.toast = nil
-        switch problem.kind {
-        case .notReady:
-            router.ask("d-gear", t("Not connected yet", "Phần này chưa nối"),
-                       t("This part is waiting for the group's database code.",
-                         "Phần này đang chờ code database của nhóm."),
-                       [DialogAction(title: "OK", fill: .sun)])
-        case .failed:
-            var actions = [DialogAction.cancel(t("Close", "Đóng"))]
-            if let retry = problem.retry {
-                actions.insert(DialogAction(title: t("Try again", "Thử lại"), fill: .sun, perform: retry.perform), at: 0)
-            }
-            router.ask("kid-sad", t("That did not work", "Chưa làm được"), problem.message, actions)
+        var actions = [DialogAction.cancel(t("Close", "Đóng"))]
+        if let retry = problem.retry {
+            actions.insert(DialogAction(title: t("Try again", "Thử lại"), fill: .sun, perform: retry.perform), at: 0)
         }
+        router.ask("kid-sad", t("Check this action", "Kiểm tra thao tác"), problem.message, actions)
     }
 }
 

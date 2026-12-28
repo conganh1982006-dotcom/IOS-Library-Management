@@ -42,6 +42,16 @@ struct SettingsView: View {
             }
             .tint(Color(hex: 0x3C8F46))
             .rises(2)
+            if store.isConnected {
+                CrayonButton(t("Sync appearance", "Đồng bộ giao diện"), .paper, isSmall: true) {
+                    store.commit(.preferences(language: look.language == .vietnamese ? "vi" : "en", dark: look.isDark)) {
+                        router.say(t("Saved", "Đã lưu"))
+                    }
+                }
+                if store.me?.role == .admin || store.me?.role == .staff {
+                    MCOperations()
+                }
+            }
             if store.me?.role == .admin { RulesCard().rises(3) }
             CrayonButton(t("Sign Out", "Đăng xuất"), .paper) {
                 Look.shared.isMusicOn = false
@@ -101,10 +111,7 @@ private struct RulesCard: View {
             stepper(t("Fee in first step", "Phí mức đầu"), $draft.firstStepFee, 0...20_000, step: 500, isMoney: true)
             stepper(t("Fee after that", "Phí sau đó"), $draft.laterFee, 0...50_000, step: 500, isMoney: true)
             CrayonButton(t("Save", "Lưu"), isSmall: true) {
-                store.whenReady {
-                    withAnimation(.hop) { store.rules = draft }
-                    router.say(t("Saved!", "Đã lưu!"))
-                }
+                store.savePolicy(draft) { router.say(t("Saved!", "Đã lưu!")) }
             }
             .disabled(draft == store.rules)
         }

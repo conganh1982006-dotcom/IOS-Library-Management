@@ -16,7 +16,7 @@ struct PayDialog: View {
     private var isTooMuch: Bool { amount > fine.remaining }
 
     var body: some View {
-        DialogCard(icon: "d-letter", title: t("Pay this fee", "Trả phí trễ"),
+        DialogCard(icon: "d-letter", title: t("Pay this fee", "Trả khoản phí"),
                    message: t("\(store.book(fine.bookID).title)\nLeft to pay: \(fine.remaining.vnd)",
                               "\(store.book(fine.bookID).title)\nCòn phải trả: \(fine.remaining.vnd)")) {
             CrayonField(prompt: "0", text: $amountText, kind: .number, title: t("Amount (₫)", "Số tiền (₫)"))
@@ -28,8 +28,9 @@ struct PayDialog: View {
                        "Đưa tiền ở quầy. Nợ giảm sau khi nhân viên xác nhận."), size: 15)
             CrayonButton(t("Pay \(amount.vnd)", "Trả \(amount.vnd)")) {
                 router.dialog = nil
-                withAnimation(.hop) { store.startPayment(for: fine, amount: amount) }
-                router.say(t("Sent to the staff to confirm", "Đã gửi nhân viên xác nhận"))
+                store.startPayment(for: fine, amount: amount) {
+                    router.say(t("Sent to the staff to confirm", "Đã gửi nhân viên xác nhận"))
+                }
             }
             .disabled(amount <= 0 || isTooMuch)
             .padding(.top, 6)

@@ -72,7 +72,7 @@ private struct BubbleBoard: View {
                          detail: days > 0 ? t("up to \(days) days", "lâu nhất \(days) ngày") : "")
         case .debts:
             let debtors = store.peopleWithDebt
-            return .init(number: debtors.reduce(0) { $0 + store.debt(of: $1.id) }, isMoney: true,
+            return .init(number: debtors.reduce(0) { $0 + store.settledDebt(of: $1.id) }, isMoney: true,
                          label: t("unpaid", "chưa trả"), detail: people(debtors.count))
         case .repairs:
             let count = store.count(.underRepair)

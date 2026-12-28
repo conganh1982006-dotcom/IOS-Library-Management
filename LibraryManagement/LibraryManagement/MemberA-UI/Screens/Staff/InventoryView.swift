@@ -6,6 +6,7 @@ struct InventoryView: View {
     @State private var filter: CopyStatus?          // nil = tất cả
     @State private var search = ""
     @State private var limit = 10
+    @Environment(Router.self) private var router
 
     private var found: [LibraryCopy] {
         let word = search.trimmingCharacters(in: .whitespaces).lowercased()
@@ -20,6 +21,12 @@ struct InventoryView: View {
         let options: [CopyStatus?] = [nil] + CopyStatus.allCases
 
         LibraryPage(title: t("Inventory", "Kho sách")) {
+            if store.isConnected {
+                CrayonButton(t("Report damage · 1–2 copies", "Báo hư · 1–2 cuốn"), .butter, isSmall: true) {
+                    router.management = .damage(nil)
+                }
+                if !store.copiesToFix.isEmpty { MCRepairGroups() }
+            }
             ChipRow(options: options, selection: $filter,
                     count: { status in status.map(store.count) ?? store.copies.count },
                     label: { status in status?.label ?? t("All", "Tất cả") })
@@ -58,7 +65,7 @@ struct CopyList: View {
                     }
                     Spacer(minLength: 0)
                     Button { tapMove(copy) } label: {
-                        Text(t("Move", "Chuyển"))
+                        Text(store.isConnected ? t("Details", "Chi tiết") : t("Move", "Chuyển"))
                             .font(LibraryFont.hand())
                             .padding(.horizontal, 14)
                             .frame(minHeight: 44)
@@ -78,7 +85,8 @@ struct CopyList: View {
         if copy.status == .borrowed || copy.status == .lost {
             askToMove(copy)
         } else {
-            store.whenReady { askToMove(copy) }
+            if store.isConnected { router.management = .copy(copy) }
+            else { askToMove(copy) }
         }
     }
 

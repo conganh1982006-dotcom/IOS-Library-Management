@@ -72,8 +72,14 @@ struct OverduePage: View {
             ForEach(Array(loans.enumerated()), id: \.element.id) { order, loan in
                 LoanCard(loan: loan) {
                     Fact(label: t("Late fee so far", "Phí trễ tạm tính"), value: store.fee(for: loan).vnd, tone: .bad)
-                    CrayonButton(t("Send a reminder", "Gửi mail nhắc"), .sky, isSmall: true) {
-                        store.whenReady { router.show(.remind(store.person(loan.personID))) }
+                    if store.isConnected {
+                        ShareLink(item: MailText.reminder(to: store.person(loan.personID), fee: store.fee(for: loan))) {
+                            Label(t("Share reminder", "Chia sẻ lời nhắc"), systemImage: "square.and.arrow.up")
+                        }.foregroundStyle(Palette.ink)
+                    } else {
+                        CrayonButton(t("Send a reminder", "Gửi mail nhắc"), .sky, isSmall: true) {
+                            router.show(.remind(store.person(loan.personID)))
+                        }
                     }
                 }
                 .rises(order + 2)
@@ -115,7 +121,7 @@ struct DebtsPage: View {
         let running = store.runningFee(of: person.id)
 
         return Card {
-            PersonLine(person: person, amount: store.debt(of: person.id))
+            PersonLine(person: person, amount: store.settledDebt(of: person.id))
             ForEach(fines) { fine in
                 DashedLine()
                 FineLine(fine: fine)
@@ -123,7 +129,12 @@ struct DebtsPage: View {
                     pending(payment)
                 } else {
                     CrayonButton(t("Mark as paid", "Đã trả tiền"), .approve, isSmall: true) {
-                        store.whenReady { askPaid(fine, person) }
+                        askPaid(fine, person)
+                    }
+                    if store.isConnected {
+                        CrayonButton(t("Waive fee", "Miễn giảm"), .paper, isSmall: true) {
+                            router.management = .waive(fine)
+                        }
                     }
                 }
             }
@@ -131,9 +142,9 @@ struct DebtsPage: View {
                 DashedLine()
                 RunningFeeLine(amount: running)
             }
-            if !fines.isEmpty {
+            if !store.isConnected && !fines.isEmpty {
                 CrayonButton(t("Clear debt", "Xóa nợ"), .reject, isSmall: true) {
-                    store.whenReady { router.show(.clearDebt(person)) }
+                    router.show(.clearDebt(person))
                 }
             }
         }
@@ -143,8 +154,7 @@ struct DebtsPage: View {
     private func pending(_ payment: Payment) -> some View {
         if store.canConfirm(payment) {
             CrayonButton(t("Confirm \(payment.amount.vnd)", "Xác nhận đã nhận \(payment.amount.vnd)"), .approve, isSmall: true) {
-                store.whenReady {
-                    withAnimation(.hop) { store.confirm(payment) }
+                store.confirm(payment) {
                     router.say(t("Payment confirmed", "Đã xác nhận trả tiền"))
                 }
             }
@@ -173,7 +183,7 @@ struct RepairsPage: View {
             if store.copiesToFix.isEmpty {
                 EmptyPage(drawing: "d-sun", title: t("Nothing here", "Không có cuốn nào"))
             } else {
-                CopyList(copies: store.copiesToFix).rises(1)
+                MCRepairGroups().rises(1)
             }
         }
     }

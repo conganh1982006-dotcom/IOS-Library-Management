@@ -11,6 +11,8 @@ nonisolated struct UserRow: Decodable {
 nonisolated struct BorrowerRow: LMSRow {
     var documentID: String?
     let displayName: String
+    let active: Bool?
+    let phone: String?
 }
 
 nonisolated struct FineRow: LMSRow {
@@ -18,6 +20,7 @@ nonisolated struct FineRow: LMSRow {
     let borrowerId, loanItemId: String
     let originalVnd, paidVnd, waivedVnd: Int64
     let assessedAt: Date
+    let kind, reason: String?
 }
 
 nonisolated struct PaymentRow: LMSRow {
@@ -49,11 +52,14 @@ struct FirestoreRows {
 
         var result = LibrarySnapshot()
         result.rules = currentRules
-        result.people = borrowers.map { Person(id: $0.id, name: $0.displayName, email: "", role: .borrower) }
+        result.people = borrowers.map { Person(id: $0.id, name: $0.displayName, email: "", role: .borrower, phone: $0.phone, cardActive: $0.active ?? true) }
+        result.authors = authors
+        result.categories = categories
         result.books = uiBooks()
         result.copies = copies.compactMap { copy in
             // Cuốn đã thanh lý (RETIRED) không còn trong kho nên không hiện.
-            CopyStatus(rawValue: copy.status).map { LibraryCopy(id: copy.id, bookID: copy.bookId, status: $0) }
+            CopyStatus(rawValue: copy.status).map { LibraryCopy(id: copy.id, bookID: copy.bookId, status: $0,
+                shelf: copy.shelfLocation, barcode: copy.barcode, grade: copy.conditionGrade) }
         }
         .sorted { $0.id < $1.id }
 
@@ -67,7 +73,7 @@ struct FirestoreRows {
             .map { item in
                 PastLoan(id: item.id, personID: item.borrowerId, bookID: item.bookId,
                          ending: item.closeMode == "LOST" ? .lost : item.closeMode == "RETURN_DAMAGED" ? .damaged : .returned,
-                         closedOn: Date(libraryDay: item.closedDay ?? item.dueDay))
+                         closedOn: Date(libraryDay: item.closedDay ?? item.dueDay), copyID: item.copyId)
             }
 
         result.requests = requests.filter { $0.status == "PENDING" || $0.status == "APPROVED" }
@@ -90,7 +96,8 @@ struct FirestoreRows {
             let late = item.map { ($0.closedDay ?? $0.dueDay) - $0.dueDay } ?? 0
             return Fine(id: fine.id, personID: fine.borrowerId, bookID: item?.bookId ?? "",
                         amount: Int(fine.originalVnd), paid: Int(fine.paidVnd), waived: Int(fine.waivedVnd),
-                        daysLate: Int(max(0, late)), closedOn: fine.assessedAt)
+                        daysLate: Int(max(0, late)), closedOn: fine.assessedAt,
+                        kind: fine.kind ?? "OVERDUE", reason: fine.reason ?? "")
         }
         result.payments = payments.filter { $0.state == "PENDING" }.map { payment in
             Payment(id: payment.id, fineID: payment.fineId, personID: payment.borrowerId,
@@ -100,7 +107,7 @@ struct FirestoreRows {
     }
 
     private func uiBooks() -> [LibraryBook] {
-        let authorNames = Dictionary(uniqueKeysWithValues: authors.map { ($0.id, $0.name) })
+        let directory = AuthorDirectory(authors)
         let categoryNames = Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0.name) })
         return books.sorted { $0.titleKey < $1.titleKey }.map { book in
             // 5 cuốn trong seed đã có bìa vẽ sẵn, và tóm tắt dự phòng khi synopsis còn trống.
@@ -108,9 +115,9 @@ struct FirestoreRows {
             let cloth = ClothColor.allCases[book.id.stableNumber % ClothColor.allCases.count]
             let emblem = Emblem.allCases[book.id.stableNumber / 7 % Emblem.allCases.count]
             return LibraryBook(id: book.id, title: book.title,
-                               author: book.authorIds.compactMap { authorNames[$0] }.joined(separator: ", "),
+                               author: directory.byline(book.authorIds), authorIDs: book.authorIds,
                                category: book.categoryId.flatMap { categoryNames[$0] } ?? "Other",
-                               code: book.id,
+                               categoryID: book.categoryId, code: book.id,
                                summary: book.synopsis ?? known?.summary ?? "",
                                summaryVi: book.synopsis == nil ? known?.summaryVi ?? "" : "",
                                tint: known?.tint ?? cloth.shades.tint,

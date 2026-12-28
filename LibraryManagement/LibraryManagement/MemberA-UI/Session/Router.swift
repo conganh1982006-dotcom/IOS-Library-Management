@@ -10,6 +10,7 @@ final class Router {
     }
 
     var tab = 0
+    var management: MCPanel?
     var dialog: AppDialog?
     var toast: String?
     var openBook: LibraryBook?
@@ -20,7 +21,7 @@ final class Router {
 
     // Kệ sách nhớ chỗ khi đổi tab.
     var shelfIndex = 0
-    var category = "All"
+    var categoryID: String?
 
     func go(to tab: Int) {
         toast = nil
@@ -31,7 +32,8 @@ final class Router {
     func reset() {
         tab = 0
         shelfIndex = 0
-        category = "All"
+        categoryID = nil
+        management = nil
         dialog = nil
         toast = nil
         openBook = nil

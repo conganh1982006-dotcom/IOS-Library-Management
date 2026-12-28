@@ -1,3 +1,11 @@
+# Library Management · SwiftUI + Firebase
+
+Bản tích hợp A, B, C và đăng ký bạn đọc. Mở `LibraryManagement/LibraryManagement.xcodeproj`, chọn iPhone Simulator và nhấn ⌘R. [Xem hướng dẫn chạy thử, phạm vi và kết quả kiểm tra](docs/MemberC_Integration.md).
+
+**Cập nhật danh mục** — Ở vai trò Admin, vào **Sách → Thể loại** để tạo và lọc thể loại hoặc **Sách → Tác giả** để tạo tác giả và bổ sung năm sinh. Thêm hoặc sửa đầu sách bằng cách chọn một thể loại và một hay nhiều tác giả theo thứ tự trên bìa. [Cách nhập và kiểm tra](docs/MemberC_Integration.md#nhập-danh-mục).
+
+---
+
 # Library Management · Database Foundation V2.1.1 + Task 02
 
 Ứng dụng iOS dùng SwiftUI, MVVM, Firebase Apple SDK, Firebase Authentication và Cloud Firestore trên Spark. Swift Service Layer gửi lệnh trực tiếp và Firestore Rules quyết định quyền commit. Nhóm đã duyệt phương án A. Gói này gồm cấu hình, tài liệu, test và hai thao tác Swift mẫu. Đã chạy Auth và Firestore Emulator với JS SDK. Xcode và Firebase thật chưa được kiểm thử.

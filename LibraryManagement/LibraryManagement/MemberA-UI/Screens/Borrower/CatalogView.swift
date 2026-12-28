@@ -6,19 +6,29 @@ struct CatalogView: View {
     @State private var isSearching = false
     @State private var search = ""
 
-    private var categories: [String] {
-        var list = ["All"]
-        for book in store.shelfBooks where !list.contains(book.category) { list.append(book.category) }
+    private var categories: [String?] {
+        var list: [String?] = [nil]
+        for book in store.shelfBooks {
+            let key = book.categoryID ?? ""
+            if !list.contains(key) { list.append(key) }
+        }
         return list
+    }
+
+    private func categoryLabel(_ id: String?) -> String {
+        guard let id else { return t("All", "Tất cả") }
+        if let item = store.activeCategories.first(where: { $0.id == id }) { return store.categoryLabel(item) }
+        let book = store.shelfBooks.first { ($0.categoryID ?? "") == id }
+        return BookCategory.label(book?.category ?? "Other")
     }
 
     private var found: [LibraryBook] {
         let word = search.trimmingCharacters(in: .whitespaces).lowercased()
-        let showsAll = !categories.dropFirst().contains(router.category)
+        let showsAll = !categories.dropFirst().contains(router.categoryID)
         return store.shelfBooks.filter { book in
-            let inCategory = showsAll || book.category == router.category
-            let texts = [book.title, book.author, book.category, BookCategory.label(book.category), book.code]
-            return inCategory && (word.isEmpty || texts.contains { $0.lowercased().contains(word) })
+            let inCategory = showsAll || (book.categoryID ?? "") == router.categoryID
+            let texts = [book.title, book.author, store.directory.byline(book.authorIDs, showYears: true), book.category, BookCategory.label(book.category), book.code]
+            return inCategory && (word.isEmpty || texts.contains { $0.localizedStandardContains(word) })
         }
     }
 
@@ -36,9 +46,7 @@ struct CatalogView: View {
                                     text: $search)
                             .padding(.vertical, 2)
                     } else {
-                        ChipRow(options: categories, selection: $router.category) { category in
-                            category == "All" ? t("All", "Tất cả") : BookCategory.label(category)
-                        }
+                        ChipRow(options: categories, selection: $router.categoryID, label: categoryLabel)
                     }
                 }
                 .rises(1)
@@ -59,7 +67,7 @@ struct CatalogView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .onChange(of: router.category) { router.shelfIndex = 0 }
+        .onChange(of: router.categoryID) { router.shelfIndex = 0 }
         .onChange(of: search) { router.shelfIndex = 0 }
     }
 
@@ -70,7 +78,7 @@ struct CatalogView: View {
             Button {
                 withAnimation(.hop) { isSearching.toggle() }
                 search = ""
-                router.category = "All"
+                router.categoryID = nil
                 router.shelfIndex = 0
             } label: {
                 Drawing("d-find", 36).frame(width: 48, height: 48).contentShape(.rect)
