@@ -1,4 +1,6 @@
 import SwiftUI
+import Foundation
+import CryptoKit
 
 /// Toàn bộ dữ liệu và luật của app. Màn hình chỉ ĐỌC, muốn đổi phải gọi hàm.
 /// Không có backend thì chạy dữ liệu mẫu. Có backend thì mỗi thay đổi hiện ngay trên màn hình,
@@ -8,6 +10,8 @@ final class LibraryStore {
     private(set) var me: Person?
     private(set) var people: [Person] = []
     private(set) var books: [LibraryBook] = []
+    private(set) var directory = AuthorDirectory()
+    private(set) var categories: [Category] = []
     private(set) var copies: [LibraryCopy] = []
     private(set) var loans: [Loan] = []
     private(set) var requests: [LibraryRequest] = []
@@ -17,7 +21,11 @@ final class LibraryStore {
     private(set) var mails: [LibraryMail] = []
     private(set) var basket: [String] = []          // id sách trong giỏ
     private(set) var ticked: Set<String> = []       // sách được tick để mượn lần này
-    var rules = LibraryRules()
+    private(set) var rules = LibraryRules()
+    private(set) var reports: [DamageReport] = []
+    private(set) var saving = false
+    private var session = UUID()
+
 
     /// Lệnh vừa gửi không thành công, RootView hiện hộp thoại.
     private(set) var problem: SyncProblem?
@@ -36,6 +44,20 @@ final class LibraryStore {
     private func fillWithSamples() {
         people = SampleData.people
         books = SampleData.books
+        let sampleAuthors = Set(books.map(\.author)).sorted().enumerated().map { index, name in
+            Author(documentID: "sample-author-" + String(index), name: name, biography: nil,
+                   nationality: nil, portraitUrl: nil, birthYear: nil, active: true)
+        }
+        directory = AuthorDirectory(sampleAuthors)
+        categories = Set(books.map(\.category)).sorted().enumerated().map { index, name in
+            Category(documentID: "sample-" + String(index), name: name, active: true)
+        }
+        for i in books.indices {
+            let name = books[i].category
+            let credit = books[i].author
+            books[i].authorIDs = sampleAuthors.filter { $0.name == credit }.map(\.id)
+            books[i].categoryID = categories.first { $0.name == name }?.id
+        }
         for book in books { addCopies(SampleData.copyCounts[book.id] ?? 0, to: book) }
         loans = SampleData.loans
         for loan in loans { setStatus(.borrowed, of: loan.copyID) }
@@ -92,6 +114,7 @@ final class LibraryStore {
     }
 
     func signOut() {
+        session = UUID()
         me = nil
         basket = []
         ticked = []
@@ -117,13 +140,60 @@ final class LibraryStore {
 
     func closeProblem() { problem = nil }
 
-    /// Chạy `action` nếu phần này đã có code trên server, không thì báo là chưa nối.
-    func whenReady(_ action: () -> Void) {
-        if isConnected {
-            problem = SyncProblem(kind: .notReady, message: "")
-        } else {
-            action()
+    // Member C: không sửa số tiền / tồn kho cục bộ trước khi Firestore xác nhận.
+    // Tạo closure một lần, bấm thử lại sẽ dùng lại toàn bộ ID của thao tác.
+    func commit(_ command: MemberCCommand, op: String = Validators.newID(),
+                success: @escaping () -> Void = {}) {
+        guard let backend, let me, !saving else { return }
+        let job = backend.memberJob(command, op: op, by: me)
+        submitManagement(job, person: me, sessionID: session, success: success)
+    }
+
+    private func submitManagement(_ job: @escaping LibraryJob, person: Person, sessionID: UUID,
+                                  success: @escaping () -> Void) {
+        guard me == person, sessionID == session, !saving else { return }
+        saving = true
+        changeCount += 1
+        waitingCount += 1
+        let previous = queue
+        queue = Task {
+            await previous?.value
+            defer { saving = false }
+            guard sessionID == session, me == person else { waitingCount -= 1; return }
+            var failure: Error?
+            do { try await job() } catch { failure = error }
+            waitingCount -= 1
+            guard sessionID == session, me == person else { return }
+            if let failure {
+                // Một form thêm sách có thể đã lưu một phần danh sách tác giả hoặc vài cuốn trước khi mất mạng.
+                if let data = try? await backend?.load(for: person), sessionID == session { apply(data) }
+                guard sessionID == session else { return }
+                let retry = LibraryRetry { [weak self] in
+                    self?.submitManagement(job, person: person, sessionID: sessionID, success: success)
+                }
+                problem = SyncProblem(message: failure.localizedDescription,
+                                      retry: backend?.canRetry(failure) == true ? retry : nil)
+            } else {
+                do {
+                    if let data = try await backend?.load(for: person), sessionID == session {
+                        apply(data)
+                        success()
+                    }
+                } catch {
+                    guard sessionID == session else { return }
+                    problem = SyncProblem(message: t("Saved. Refresh to see the latest data.",
+                                                    "Đã lưu. Hãy tải lại dữ liệu để xem thay đổi."),
+                        retry: LibraryRetry { [weak self] in Task { await self?.refresh() } })
+                }
+            }
         }
+    }
+
+    func savePolicy(_ draft: LibraryRules, success: @escaping () -> Void) {
+        if !isConnected { rules = draft; success(); return }
+        commit(.policy(LibrarySettings(loanDays: Int64(draft.loanDays), renewalDays: Int64(draft.renewalDays),
+            tierDays: Int64(draft.firstStepDays), rateFirst: Int64(draft.firstStepFee),
+            rateNext: Int64(draft.laterFee))), success: success)
     }
 
     private func send(_ change: LibraryChange) {
@@ -136,8 +206,10 @@ final class LibraryStore {
         changeCount += 1
         waitingCount += 1
         let previous = queue
+        let sessionID = session
         queue = Task {
             await previous?.value
+            guard me == person, sessionID == session else { waitingCount -= 1; return }
             do {
                 try await job()
                 waitingCount -= 1
@@ -155,6 +227,8 @@ final class LibraryStore {
 
     private func apply(_ snapshot: LibrarySnapshot) {
         people = snapshot.people
+        directory = AuthorDirectory(snapshot.authors)
+        categories = snapshot.categories
         books = snapshot.books
         copies = snapshot.copies
         loans = snapshot.loans
@@ -163,8 +237,9 @@ final class LibraryStore {
         payments = snapshot.payments
         past = snapshot.past
         mails = snapshot.mails
+        reports = snapshot.reports
         rules = snapshot.rules
-        basket.removeAll { id in !books.contains { $0.id == id } }
+        basket.removeAll { id in !shelfBooks.contains { $0.id == id } }
         ticked.formIntersection(basket)
     }
 
@@ -178,7 +253,7 @@ final class LibraryStore {
     var loansByDueDate: [Loan] { loans.sorted { $0.dueDate < $1.dueDate } }
     var lateLoans: [Loan] { loansByDueDate.filter(\.isLate) }
     var copiesToFix: [LibraryCopy] { copies.filter { $0.status == .damaged || $0.status == .underRepair } }
-    var peopleWithDebt: [Person] { people.filter { debt(of: $0.id) > 0 } }
+    var peopleWithDebt: [Person] { people.filter { settledDebt(of: $0.id) > 0 } }
 
     func person(_ id: String) -> Person {
         people.first { $0.id == id } ?? Person(id: id, name: id, email: "", role: .borrower)
@@ -204,7 +279,7 @@ final class LibraryStore {
     func runningFee(of personID: String) -> Int {
         loans.filter { $0.personID == personID }.reduce(0) { $0 + fee(for: $1) }
     }
-    func debt(of personID: String) -> Int { settledDebt(of: personID) + runningFee(of: personID) }
+    func debt(of personID: String) -> Int { settledDebt(of: personID) }
 
     // MARK: Giỏ sách
 
@@ -327,23 +402,33 @@ final class LibraryStore {
     var paymentsToConfirm: [Payment] { payments.filter(canConfirm) }
 
     /// Tạo khoản trả đang chờ. Nợ vẫn giữ nguyên.
-    func startPayment(for fine: Fine, amount: Int) {
+    func startPayment(for fine: Fine, amount: Int, success: @escaping () -> Void = {}) {
         guard amount > 0, amount <= fine.remaining, pendingPayment(for: fine) == nil else { return }
+        if isConnected {
+            // Cùng khoản và cùng số đã trả dùng một mã PENDING chung trên các thiết bị.
+            let token = Data((fine.id + "-" + String(fine.paid)).utf8)
+            let key = SHA256.hash(data: token).map { String(format: "%02x", $0) }.joined()
+            commit(.payment(fine: fine.id, amount: Int64(amount)), op: key, success: success)
+            return
+        }
         payments.append(Payment(fineID: fine.id, personID: fine.personID, amount: amount, startedBy: myAccount))
+        success()
     }
 
     /// Đã nhận tiền: lúc này nợ mới giảm.
-    func confirm(_ payment: Payment) {
+    func confirm(_ payment: Payment, success: @escaping () -> Void = {}) {
         guard canConfirm(payment), let index = fines.firstIndex(where: { $0.id == payment.fineID }) else { return }
+        if isConnected { commit(.confirm(payment.id), success: success); return }
         fines[index].paid += min(payment.amount, fines[index].remaining)
         drop(payment)
+        success()
     }
 
     func drop(_ payment: Payment) { payments.removeAll { $0.id == payment.id } }
 
-    /// Xóa phần nợ đã chốt. Lý do sẽ được Member C lưu vào lịch sử.
+    /// Chỉ chạy trên mẫu offline. Khi có Firebase, miễn giảm riêng từng khoản và lưu lý do.
     func clearDebt(of personID: String, reason: String) {
-        guard !reason.isEmpty else { return }
+        guard !isConnected, !reason.isEmpty else { return }
         for index in fines.indices where fines[index].personID == personID {
             fines[index].waived += fines[index].remaining
         }
@@ -357,12 +442,106 @@ final class LibraryStore {
     }
 
     func setHidden(_ hidden: Bool, _ book: LibraryBook) {
+        if isConnected {
+            if !hidden || canHide(book) { commit(.visibility(book: book.id, hidden: hidden)) }
+            return
+        }
         guard let index = books.firstIndex(where: { $0.id == book.id }) else { return }
         books[index].isHidden = hidden
         if hidden { removeFromBasket(book.id) }
     }
 
-    func save(_ book: LibraryBook, newCopies: Int) {
+    func saveAuthor(_ existing: Author?, name: String, year: Int64?, success: @escaping (String) -> Void) {
+        let clean = CategoryName.clean(existing?.name ?? name)
+        guard me?.role == .admin, !saving, !clean.isEmpty, clean.unicodeScalars.count <= 255 else { return }
+        if let year, !(1...CatalogService.currentYear).contains(year) { return }
+        let id = existing?.id ?? ("au-" + Validators.newID())
+        if isConnected {
+            if let existing {
+                commit(.updateBirthYear(id: id, previous: existing.birthYear, year: year)) { success(id) }
+            } else {
+                commit(.createAuthor(id: id, name: clean, birthYear: year)) { success(id) }
+            }
+        } else {
+            let row = Author(documentID: id, name: clean, biography: existing?.biography,
+                             nationality: existing?.nationality, portraitUrl: existing?.portraitUrl,
+                             birthYear: year, active: true)
+            directory = AuthorDirectory(directory.active.filter { $0.id != id } + [row])
+            for index in books.indices {
+                books[index].author = directory.byline(books[index].authorIDs)
+            }
+            success(id)
+        }
+    }
+
+    var activeCategories: [Category] {
+        categories.filter { $0.active && !$0.id.isEmpty && !CategoryName.clean($0.name).isEmpty }.sorted {
+            let a = BookCategory.label($0.name), b = BookCategory.label($1.name)
+            return a == b ? $0.id < $1.id : a.localizedStandardCompare(b) == .orderedAscending
+        }
+    }
+
+    func categoryOptions(_ query: String) -> [Category] {
+        let key = CategoryName.clean(query)
+        return activeCategories.filter { key.isEmpty || $0.name.localizedStandardContains(key)
+            || BookCategory.label($0.name).localizedStandardContains(key) }
+    }
+
+    func categoryLabel(_ item: Category) -> String {
+        let label = BookCategory.label(item.name)
+        let duplicate = categories.contains {
+            $0.active && $0.id != item.id && CategoryName.key($0.name) == CategoryName.key(item.name)
+        }
+        return duplicate ? label + " · #" + item.id : label
+    }
+
+    func categoryProblem(_ name: String) -> String? {
+        let clean = CategoryName.clean(name)
+        guard !clean.isEmpty else { return t("Enter a category name.", "Nhập tên thể loại.") }
+        guard clean.unicodeScalars.count <= 255 else {
+            return t("Use up to 255 characters.", "Tối đa 255 ký tự.")
+        }
+        let key = CategoryName.key(clean)
+        if let match = categories.first(where: { CategoryName.key($0.name) == key }) {
+            return match.active ? t("This category already exists.", "Thể loại này đã có.")
+                : t("This name is used by an inactive category.", "Tên này đã thuộc một thể loại ngừng sử dụng.")
+        }
+        return nil
+    }
+
+    func createCategory(_ name: String, success: @escaping (String) -> Void) {
+        guard me?.role == .admin, !saving, categoryProblem(name) == nil else { return }
+        let clean = CategoryName.clean(name)
+        let digest = SHA256.hash(data: Data(CategoryName.key(clean).utf8))
+        let id = "cat-" + digest.map { String(format: "%02x", $0) }.joined()
+        if isConnected {
+            commit(.createCategory(id: id, name: clean)) { success(id) }
+        } else {
+            categories.append(Category(documentID: id, name: clean, active: true))
+            success(id)
+        }
+    }
+
+    func save(_ book: LibraryBook, newCopies: Int, originalAuthorIDs: [String] = []) {
+        guard me?.role == .admin, !saving else { return }
+        guard directory.canUse(book.authorIDs) else {
+            problem = SyncProblem(message: t("Choose active authors.", "Hãy chọn tác giả đang dùng."))
+            return
+        }
+        guard let categoryID = book.categoryID, activeCategories.contains(where: { $0.id == categoryID }) else {
+            problem = SyncProblem(message: t("Choose an active category.", "Hãy chọn thể loại đang dùng."))
+            return
+        }
+        if isConnected {
+            let old = books.first { $0.id == book.id }
+            let edit = MCBookEdit(id: old?.id ?? book.code, title: book.title,
+                authorIDs: book.authorIDs, originalAuthorIDs: originalAuthorIDs,
+                categoryID: categoryID,
+                synopsis: old?.summary == book.summary ? nil : book.summary,
+                isNew: old == nil, copies: newCopies)
+            commit(.catalog(edit))
+            return
+        }
         if let index = books.firstIndex(where: { $0.id == book.id }) {
             books[index] = book
         } else {
@@ -376,7 +555,10 @@ final class LibraryStore {
         let plain = category.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US"))
             .replacingOccurrences(of: "đ", with: "d").replacingOccurrences(of: "Đ", with: "D")
         let letters = plain.uppercased().filter { $0.isASCII && $0.isLetter }.prefix(3)
-        return String(letters).padding(toLength: 3, withPad: "X", startingAt: 0) + "0\(100 + books.count)"
+        let prefix = String(letters).padding(toLength: 3, withPad: "X", startingAt: 0)
+        var n = 100 + books.count
+        while books.contains(where: { $0.id == prefix + String(format: "%04d", n) }) { n += 1 }
+        return prefix + String(format: "%04d", n)
     }
 
     private func addCopies(_ number: Int, to book: LibraryBook) {

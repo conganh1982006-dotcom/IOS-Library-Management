@@ -91,15 +91,17 @@ struct PaymentCard: View {
             PersonLine(person: person)
             Text(t("Paying \(payment.amount.vnd)", "Trả \(payment.amount.vnd)")).font(LibraryFont.title(19))
             if let fine = store.fine(of: payment) {
-                SoftText(t("Late fee: \(store.book(fine.bookID).title)", "Phí trễ: \(store.book(fine.bookID).title)"))
+                SoftText(t("Fee: \(store.book(fine.bookID).title)", "Khoản phí: \(store.book(fine.bookID).title)"))
             }
             if store.canConfirm(payment) {
                 HStack(spacing: 12) {
                     CrayonButton(t("Money received", "Đã nhận tiền"), .approve, isSmall: true) {
-                        store.whenReady { receive(person) }
+                        receive(person)
                     }
-                    CrayonButton(t("Not received", "Chưa nhận"), .reject, isSmall: true) {
-                        store.whenReady { router.depart(payment.id) { store.drop(payment) } }
+                    if !store.isConnected {
+                        CrayonButton(t("Not received", "Chưa nhận"), .reject, isSmall: true) {
+                            router.depart(payment.id) { store.drop(payment) }
+                        }
                     }
                 }
             } else {
@@ -110,8 +112,7 @@ struct PaymentCard: View {
     }
 
     private func receive(_ person: Person) {
-        router.depart(payment.id, stamp: "d-check") {
-            store.confirm(payment)
+        store.confirm(payment) {
             router.say(t("\(payment.amount.vnd) paid by \(person.name)", "\(person.name) đã trả \(payment.amount.vnd)"))
         }
     }

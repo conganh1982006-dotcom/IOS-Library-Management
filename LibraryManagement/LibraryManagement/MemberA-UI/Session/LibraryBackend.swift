@@ -9,7 +9,8 @@ protocol LibraryBackend: AnyObject {
     func load(for person: Person) async throws -> LibrarySnapshot
     /// Chuẩn bị một lệnh ghi. Gọi lại lệnh này nhiều lần cũng chỉ ghi một lần.
     func job(for change: LibraryChange, by person: Person) -> LibraryJob
-    /// Lỗi mạng thì thử lại được, lỗi do sai luật thì không.
+    /// Lệnh quản lý dùng lại mã thao tác khi thử lại.
+    func memberJob(_ command: MemberCCommand, op: String, by person: Person) -> LibraryJob
     func canRetry(_ error: any Error) -> Bool
     func markRead(_ mail: LibraryMail)
 }
@@ -31,6 +32,8 @@ enum LibraryChange {
 struct LibrarySnapshot {
     var people: [Person] = []
     var books: [LibraryBook] = []
+    var authors: [Author] = []
+    var categories: [Category] = []
     var copies: [LibraryCopy] = []
     var loans: [Loan] = []
     var requests: [LibraryRequest] = []
@@ -38,6 +41,7 @@ struct LibrarySnapshot {
     var payments: [Payment] = []
     var past: [PastLoan] = []
     var mails: [LibraryMail] = []
+    var reports: [DamageReport] = []
     var rules = LibraryRules()
 }
 
@@ -68,9 +72,7 @@ struct LibraryRetry {
 }
 
 struct SyncProblem: Identifiable {
-    enum Kind { case failed, notReady }
     let id = UUID()
-    var kind = Kind.failed
     let message: String
     var retry: LibraryRetry?
 }

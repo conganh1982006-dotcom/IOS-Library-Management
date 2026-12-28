@@ -123,16 +123,16 @@ private struct MyFees: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        let debt = store.debt(of: store.myID)
+        let debt = store.settledDebt(of: store.myID)
         let running = store.runningFee(of: store.myID)
 
-        if debt == 0 {
+        if debt == 0 && running == 0 {
             Text(t("No unpaid fees", "Không nợ tiền phạt"))
                 .font(LibraryFont.bold())
                 .foregroundStyle(Palette.tone(.ok))
         } else {
             Card {
-                Text(t("You owe \(debt.vnd)", "Bạn đang nợ \(debt.vnd)"))
+                Text(t("Due now · \(debt.vnd)", "Cần trả · \(debt.vnd)"))
                     .font(LibraryFont.title(20))
                     .foregroundStyle(Palette.tone(.bad))
                 ForEach(store.openFines(of: store.myID)) { fine in
@@ -143,7 +143,7 @@ private struct MyFees: View {
                                      "\(payment.amount.vnd) đang chờ nhân viên xác nhận"), .warn)
                     } else {
                         CrayonButton(t("Pay", "Trả tiền"), isSmall: true) {
-                            store.whenReady { router.show(.pay(fine)) }
+                            router.show(.pay(fine))
                         }
                     }
                 }
@@ -165,8 +165,12 @@ struct FineLine: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(store.book(fine.bookID).title).font(LibraryFont.title(16))
-                SoftText(t("Late by \(fine.daysLate) days, \(fine.closedOn.dayLabel)",
-                           "Trễ \(fine.daysLate) ngày, \(fine.closedOn.dayLabel)"))
+                if fine.kind == "OVERDUE" {
+                    SoftText(t("Late by \(fine.daysLate) days, \(fine.closedOn.dayLabel)",
+                               "Trễ \(fine.daysLate) ngày, \(fine.closedOn.dayLabel)"))
+                } else {
+                    SoftText((fine.kind == "DAMAGE" ? t("Damage", "Hư hỏng") : t("Lost", "Mất sách")) + " · " + fine.reason)
+                }
             }
             Spacer(minLength: 0)
             Text(fine.remaining.vnd).font(LibraryFont.title(16))

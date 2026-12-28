@@ -361,7 +361,7 @@ struct PersonSearch: View {
 extension Person {
     func matches(_ search: String) -> Bool {
         let word = search.trimmingCharacters(in: .whitespaces).lowercased()
-        return word.isEmpty || "\(id) \(name)".lowercased().contains(word)
+        return word.isEmpty || "\(id) \(name) \(phone ?? "")".lowercased().contains(word)
     }
 }
 

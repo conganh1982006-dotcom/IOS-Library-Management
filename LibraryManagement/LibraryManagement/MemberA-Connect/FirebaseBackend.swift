@@ -2,7 +2,7 @@ import FirebaseAuth
 import FirebaseFirestore
 import Foundation
 
-/// Nối UI của Member A với Firebase. Phần ĐỌC nằm ở đây, phần GHI dùng LibraryService của Member B.
+/// Nối UI của Member A với Firebase. Phần ĐỌC nằm ở đây, ghi lưu thông qua B và nghiệp vụ quản lý qua C.
 final class FirebaseBackend: LibraryBackend {
     private var db: Firestore { Firestore.firestore() }
     private let readMailsKey = "library.readMails"
@@ -29,6 +29,10 @@ final class FirebaseBackend: LibraryBackend {
             profile = try await ref.getDocument(source: .server)
         }
         let user = try profile.data(as: UserRow.self)
+        if let prefs = profile.data()?["preferences"] as? [String: Any], user.active {
+            if let dark = prefs["darkMode"] as? Bool { Look.shared.isDark = dark }
+            if let lang = prefs["language"] as? String { Look.shared.language = lang == "vi" ? .vietnamese : .english }
+        }
         guard user.active, let role = AppRole(rawValue: user.role) else {
             throw SignInProblem.server(t("This account is turned off.", "Tài khoản này đang bị khóa."))
         }
@@ -143,7 +147,14 @@ final class FirebaseBackend: LibraryBackend {
         rows.payments = try await read(mine("finePayments"))
 
         var snapshot = rows.snapshot(for: person, readMails: readMails)
-        if isBorrower { snapshot.people = [person] }
+        if isBorrower {
+            snapshot.people = [person]
+        } else {
+            let documents = try await db.collection("damageReports").getDocuments(source: .server)
+            snapshot.reports = try documents.documents.map {
+                try DamageReport(id: $0.documentID, fields: FirestoreStore.decode($0.data()))
+            }.sorted { $0.id < $1.id }
+        }
         return snapshot
     }
 
@@ -185,7 +196,17 @@ final class FirebaseBackend: LibraryBackend {
         }
     }
 
-    func canRetry(_ error: any Error) -> Bool { !(error is LoanProblem) }
+    func memberJob(_ command: MemberCCommand, op: String, by person: Person) -> LibraryJob {
+        let uid = person.accountID
+        return {
+            guard !uid.isEmpty, Auth.auth().currentUser?.uid == uid else { throw LibraryError.notSignedIn }
+            try await command.execute(store: FirestoreStore(), uid: uid, op: op)
+        }
+    }
+
+    func canRetry(_ error: any Error) -> Bool {
+        !(error is LoanProblem) && !(error is LibraryError)
+    }
 
     // MARK: Lời nhắn đã đọc, chỉ nhớ trên máy này
 
