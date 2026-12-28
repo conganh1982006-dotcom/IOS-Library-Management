@@ -61,6 +61,46 @@ service cloud.firestore {
     allow get: if member() && (resource==null || resource.data.actorUid==uid() || admin());
     allow list: if admin();
   }
+  // BEGIN verified borrower self-registration. No existing profile, card or receipt can be reused.
+  function registrationOwner() {
+    return request.auth!=null && id(uid()) && uid().size()<=60
+      && request.auth.token.firebase.sign_in_provider=='password'
+      && request.auth.token.email_verified==true;
+  }
+  function newCardId() { return 'reg-'+uid(); }
+  function newRegistration() {
+    let k=newCardId();
+    return !exists(refPath('users',uid())) && !exists(refPath('borrowers',k))
+      && !exists(refPath('auditLogs',k));
+  }
+  function registrationProfile() {
+    let u=post('users',uid());
+    let b=post('borrowers',newCardId());
+    return exact(u,['role','active','displayName','borrowerId'])
+      && u.role=='BORROWER' && u.active==true && u.borrowerId==newCardId()
+      && text(u.displayName,80) && u.displayName==u.displayName.trim()
+      && exact(b,['uid','active','displayName','lastOp'])
+      && b.uid==uid() && b.active==true && b.displayName==u.displayName && b.lastOp==newCardId();
+  }
+  function registrationReceipt() {
+    let a=post('auditLogs',newCardId());
+    return exact(a,['action','actorUid','targetId','createdAt','note','beforeDue','afterDue'])
+      && a.action=='REGISTER' && a.actorUid==uid() && a.targetId==newCardId()
+      && a.createdAt==request.time && a.note==null && a.beforeDue==null && a.afterDue==null;
+  }
+  function verifiedRegistration() {
+    return registrationOwner() && newRegistration() && registrationProfile() && registrationReceipt();
+  }
+  match /users/{registrationUid} {
+    allow create: if request.auth!=null && registrationUid==uid() && verifiedRegistration();
+  }
+  match /borrowers/{registrationCard} {
+    allow create: if request.auth!=null && registrationCard==newCardId() && verifiedRegistration();
+  }
+  match /auditLogs/{registrationOp} {
+    allow create: if request.auth!=null && registrationOp==newCardId() && verifiedRegistration();
+  }
+  // END verified borrower self-registration.
   match /users/{k} {
     allow get: if request.auth!=null && (k==uid() || admin());
     allow list: if admin();

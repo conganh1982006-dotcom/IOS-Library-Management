@@ -2,9 +2,7 @@
   "name": "library-foundation-direct-client-tests",
   "private": true,
   "scripts": {
-    "test:firebase": "firebase emulators:exec --only auth,firestore --project demo-library-v21 \"node --test --test-concurrency=1 tests/access_limits.mjs tests/firestore_rules.mjs tests/auth_demo.mjs\"",
-    "demo:emulators": "firebase emulators:start --only auth,firestore --project demo-library-v21",
-    "demo:provision": "node scripts/provision_demo.mjs"
+    "test:firebase": "firebase emulators:exec --only auth,firestore --project demo-library-v21 \"node --test --test-concurrency=1 tests/access_limits.mjs tests/firestore_rules.mjs tests/auth_demo.mjs tests/registration.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",
